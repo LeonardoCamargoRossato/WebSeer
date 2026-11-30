@@ -1,5 +1,7 @@
 # Web Seer Lab — Planner Iteration
 
+**[Open WebSeer](https://leonardocamargorossato.github.io/WebSeer/)**
+
 Aplicação React + TypeScript + Vite para exploração visual de linguagem.
 
 ## Esta iteração inclui
