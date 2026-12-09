@@ -1,0 +1,43 @@
+{
+  "asset_id": "app-icon",
+  "app": "WebSeer Lab",
+  "purpose": "Browser favicon and mobile home-screen shortcut",
+  "source": "design/branding/app-icon/Original.png",
+  "origin": "Original generated artwork commissioned by repository owner",
+  "approval": "Implementation and publication requested by owner; visual acceptance pending",
+  "access": "public",
+  "consumers": [
+    "index.html",
+    "public/manifest.webmanifest"
+  ],
+  "derivatives": [
+    {
+      "path": "public/assets/branding/app-icon/Icon32-v1.png",
+      "sha256": "3c600560b20c92b1fbd11a031f5d148825562cb430b5c2423bb63149c1738c69"
+    },
+    {
+      "path": "public/assets/branding/app-icon/Icon48-v1.png",
+      "sha256": "ee5359f39ecaf946b5bfb042a34e0e58bd8762a503f560b902afb622d38886d8"
+    },
+    {
+      "path": "public/assets/branding/app-icon/Icon180-v1.png",
+      "sha256": "5a3c584ba1e148931a75de7b1a42d482ba25f6a8314d2ba939af8675f1d0d3f6"
+    },
+    {
+      "path": "public/assets/branding/app-icon/Icon192-v1.png",
+      "sha256": "23d6dffa78b72701728c740d303e128964213fbc8c2a96eee3faa9f1fa70a3f0"
+    },
+    {
+      "path": "public/assets/branding/app-icon/Icon512-v1.png",
+      "sha256": "6ff6beb09e34052ecd6883cbb0a16b91e86d9e81d470a93f8263132a1d20def2"
+    },
+    {
+      "path": "public/assets/branding/app-icon/IconMaskable512-v1.png",
+      "sha256": "1175afe8674332ee17e7826c6640f9bdbb8c70c2c6f5cbc6b8d8d1b954eae1bd"
+    },
+    {
+      "path": "public/assets/branding/app-icon/Favicon-v1.ico",
+      "sha256": "2f2b03dfb427f5b2d7f82262b0fa3bca1aa5f01b504ae15dfc3809b023bf7de2"
+    }
+  ]
+}
