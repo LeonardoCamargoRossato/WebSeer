@@ -18,7 +18,7 @@ const fs=require('node:fs');
  await page.locator('input[type=file]').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('respondent_id,text\nR1,"Uma frase. Outra!"\n')});
  await page.getByText('fixture.csv',{exact:true}).waitFor();await page.getByRole('button',{name:'Continuar',exact:true}).click();
  await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Continuar',exact:true}).click();
- await page.locator('.taxonomyMetrics').getByText('1',{exact:true}).first().waitFor();await page.getByRole('button',{name:'Importar revisão',exact:true}).click();
+ await page.locator('.taxonomyMetrics').getByText('1',{exact:true}).first().waitFor();const importButton=page.getByRole('button',{name:'Importar revisão',exact:true});if(!await importButton.isEnabled())throw new Error('Review import disabled: '+await page.locator('.taxonomyWizardBody').innerText());await importButton.click();
  await page.getByText('Revisão do corpus salva',{exact:true}).waitFor();
  await page.locator('.taxonomySidebar nav button').filter({hasText:'Pré-processamento textual'}).click();await page.getByRole('heading',{name:'Pré-processamento textual'}).waitFor();await page.getByText('frase',{exact:false}).first().waitFor();
  await page.locator('.taxonomySidebar nav button').filter({hasText:'Matriz de similaridade'}).click();await page.getByRole('heading',{name:'Matriz de similaridade'}).waitFor();await page.getByText('Jaccard',{exact:true}).first().waitFor();
