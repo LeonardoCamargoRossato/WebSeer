@@ -80,6 +80,7 @@ export interface AnalysisUnit {
 
 export interface UnitConfiguration {
   segmentationUnit:AnalysisUnitKind;
+  cooccurrenceUnit:AnalysisUnitKind;
   samplingUnit:AnalysisUnitKind;
   inferenceUnit:AnalysisUnitKind;
 }

@@ -1,13 +1,17 @@
 # Scientific taxonomy domain
 
-This folder contains the browser-side scientific data contracts and transformations for Taxonomy Lab.
+This folder contains browser-side scientific contracts and transformations for Taxonomy Lab.
 
-- `models.ts` defines projects, immutable corpus revisions, source locations, response records, text segments, analysis units, mappings, and diagnostics.
-- `importers.ts` reads CSV and XLSX tables and converts plain text to table rows. XLSX formulas are never evaluated.
-- `buildCorpus.ts` applies explicit field mappings, preserves row, column, sheet, page, and text-offset provenance, and creates analysis units without discarding duplicate text.
-- `projectPackage.ts` creates and validates a checksummed, portable JSON backup. Import creates independent project and corpus IDs.
-- `storage.ts` persists projects and corpus revisions in their own IndexedDB stores.
+| File | Responsibility |
+|---|---|
+| `models.ts` | Projects, immutable corpus revisions, source locations, response records, text segments, analysis units, mappings, and diagnostics. |
+| `importers.ts` | Reads CSV/XLSX and converts text locally; XLSX formulas are never evaluated. |
+| `buildCorpus.ts` | Applies explicit mappings and preserves row, column, sheet, page, and text-offset provenance. |
+| `preprocessing.ts` | Versioned Unicode tokenizer, explicit preprocessing configuration, frequency measures, and run comparison. |
+| `similarity.ts` | Incidence matrices, metric registry/formulas, pair summaries, correlation, and safe CSV cells. |
+| `projectPackage.ts` | Version 2 canonical integrity manifest and compatible version 1 project import. |
+| `storage.ts` | Local project, corpus, and experiment persistence. |
 
-Parsing and transformation must remain local to the browser. Do not add production corpus fixtures, remote processing, inferred taxonomy labels, or calculations that are not explicitly implemented and validated.
+Parsing and transformation stay in the browser. Do not add production corpus fixtures, remote processing, inferred taxonomy labels, or calculations that are not explicitly implemented and validated. Synthetic tests must not be described as historical research findings.
 
-Run `npm run test:taxonomy` for transformation, source-preservation, and project-package tests.
+Run `npm run test:taxonomy` for provenance, tokenization, formulas, policy, package integrity, and import compatibility.
