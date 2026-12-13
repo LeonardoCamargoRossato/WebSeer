@@ -28,3 +28,5 @@ Checkpoint A imports local research files and preserves corpus provenance. The n
 ## Validation
 
 The deterministic suite covers Unicode and offsets, source provenance, six metric formulas, zero-support policies, v1/v2 package compatibility and tamper detection. A Playwright check covers the additive IndexedDB migration, B1/B2 rendering, and mobile layout; GitHub Actions installs its own Chromium for the browser job.
+
+Project package version 2 includes saved preprocessing and similarity experiment records alongside corpus revisions. Its integrity manifest binds each experiment to its own checksum; import creates new experiment and revision IDs and remaps their references.

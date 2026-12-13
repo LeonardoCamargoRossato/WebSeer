@@ -11,9 +11,9 @@ export const getScientificExperiments=()=>readAll<ScientificExperiment>('scienti
 export const saveScientificExperiment=(experiment:ScientificExperiment)=>write('scientificExperiments',experiment);
 export async function saveScientificProject(project:ScientificProject){const saved={...project,updatedAt:new Date().toISOString()};await write('scientificProjects',saved);return saved}
 export const saveCorpusRevision=(revision:CorpusRevision)=>write('scientificCorpora',revision);
-export async function saveScientificProjectPackage(project:ScientificProject,revisions:CorpusRevision[]){
+export async function saveScientificProjectPackage(project:ScientificProject,revisions:CorpusRevision[],experiments:ScientificExperiment[]=[]){
   const db=await openDatabase();return new Promise<void>((resolve,reject)=>{
-    const tx=db.transaction(['scientificProjects','scientificCorpora'],'readwrite');tx.objectStore('scientificProjects').put(project);const store=tx.objectStore('scientificCorpora');for(const revision of revisions)store.put(revision);
+    const tx=db.transaction(['scientificProjects','scientificCorpora','scientificExperiments'],'readwrite');tx.objectStore('scientificProjects').put(project);const store=tx.objectStore('scientificCorpora'),experimentStore=tx.objectStore('scientificExperiments');for(const revision of revisions)store.put(revision);for(const experiment of experiments)experimentStore.put(experiment);
     tx.oncomplete=()=>{db.close();announceChange();resolve()};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error??new Error('Não foi possível importar o projeto científico.'))};
   });
 }

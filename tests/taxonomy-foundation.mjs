@@ -38,16 +38,16 @@ for(const unit of sentenceRevision.analysisUnits){const segment=unit.segments[0]
 const xlsx=await parseXlsx(await readFile(new URL('./fixtures/taxonomy.xlsx',import.meta.url)));assert.equal(xlsx.sheets[0].sheetName,'Data');assert.equal(xlsx.sheets[0].rows[0][0],'0001');
 
 const project={id:'project-a',title:'Research',description:'',researchQuestion:'',researchArea:'',language:'pt-BR',responsiblePerson:'',status:'active',corpusRevisionIds:[revision.id],experimentIds:[],taxonomyVersionIds:[],codebookVersionIds:[],codingSessionIds:[],reportIds:[],createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z'};
-const packageValue=await createProjectPackage(project,[revision]);
+const experiment={id:'experiment-a',projectId:project.id,revisionId:revision.id,stage:'similarity',createdAt:'2026-01-01T00:00:00.000Z',config:{metric:'jaccard'},result:{cells:[{left:'a',right:'b',value:.5}]}};const packageValue=await createProjectPackage(project,[revision],[experiment]);
 const packageFile=text('project.webseer.json',JSON.stringify(packageValue),'application/json');
 const imported=await parseProjectPackage(packageFile);
-assert.notEqual(imported.project.id,project.id);assert.equal(imported.revisions[0].projectId,imported.project.id);
+assert.notEqual(imported.project.id,project.id);assert.equal(imported.revisions[0].projectId,imported.project.id);assert.equal(imported.experiments.length,1);assert.equal(imported.experiments[0].projectId,imported.project.id);assert.equal(imported.experiments[0].revisionId,imported.revisions[0].id);
 assert.equal(imported.revisions[0].sourceArtifact.sha256,revision.sourceArtifact.sha256);
 const importedIds=new Set(imported.revisions[0].records.map(record=>record.id));
 assert.ok(imported.revisions[0].analysisUnits.every(unit=>unit.sourceRecordIds.every(id=>importedIds.has(id))));
 assert.ok(imported.revisions[0].analysisUnits.every(unit=>unit.segments.every(segment=>importedIds.has(segment.responseRecordId))));
 assert.equal(packageValue.formatVersion,2);
-const v2Tamper=structuredClone(packageValue);v2Tamper.corpusRevisions[0].records[0].originalText='altered';await assert.rejects(()=>parseProjectPackage(text('derived-tampered.json',JSON.stringify(v2Tamper),'application/json')),/integridade/i);
+const v2Tamper=structuredClone(packageValue);v2Tamper.experiments[0].result.cells[0].value=.9;await assert.rejects(()=>parseProjectPackage(text('derived-tampered.json',JSON.stringify(v2Tamper),'application/json')),/integridade/i);
 const v1Source=structuredClone(packageValue);delete v1Source.integrity;v1Source.formatVersion=1;const v1={format:v1Source.format,formatVersion:1,exportedAt:v1Source.exportedAt,project:v1Source.project,corpusRevisions:v1Source.corpusRevisions};assert.equal((await parseProjectPackage(text('legacy-v1.json',JSON.stringify(v1),'application/json'))).revisions.length,1);
 const synthetic={...revision,respondentCount:2,records:[{...revision.records[0],id:'u1',responseId:'u1',documentId:'d1',respondentId:'r1',originalText:'alpha beta'},{...revision.records[1],id:'u2',responseId:'u2',documentId:'d2',respondentId:'r2',originalText:'alpha gamma'},{...revision.records[2],id:'u3',responseId:'u3',documentId:'d3',respondentId:'r3',originalText:'alpha beta gamma'},{...revision.records[2],id:'u4',responseId:'u4',documentId:'d4',respondentId:undefined,originalText:'delta'}],analysisUnits:[]};
 const prep=processCorpus(synthetic);assert.deepEqual(prep.frequencies.slice(0,3).map(row=>row.term),['alpha','beta','gamma']);assert.equal(prep.frequencies.find(row=>row.term==='alpha').documentFrequency,3);assert.equal(prep.frequencies.find(row=>row.term==='beta').percentUnits,50);
