@@ -27,7 +27,7 @@ assert.equal(revision.records[0].source[0].columnHeader,'question_a');
 assert.equal(revision.records[1].originalText,'yes');
 assert.equal(revision.respondentCount,2);
 assert.equal(revision.analysisUnits.length,3);assert.equal(revision.unitConfiguration.cooccurrenceUnit,'response');
-assert.ok(!revision.records.some(record=>record.id.includes('001')),'generated record IDs do not encode respondent IDs');
+assert.ok(revision.records.every(record=>record.id!=='001'&&/^[0-9a-f-]{36}$/iu.test(record.id)),'generated record IDs are independent UUIDs, not respondent identifiers');
 const respondentRevision=buildCorpusRevision({id:'revision-c',projectId:'project-a',revisionNumber:3,name:'Respondents',sourceArtifact:artifact,table:{sheetName:'CSV',headers:['respondent','text'],rows:[['R1','first'],['R1','second']],diagnostics:[]},fieldMapping:{respondentId:'respondent',responseColumns:['text']},unitConfiguration:{segmentationUnit:'respondent',cooccurrenceUnit:'response',samplingUnit:'respondent',inferenceUnit:'respondent'}});
 const respondentUnit=respondentRevision.analysisUnits[0];assert.deepEqual(respondentUnit.segments.map(segment=>[segment.startOffset,segment.endOffset]),[[0,5],[6,12]]);
 for(const segment of respondentUnit.segments)assert.equal(respondentUnit.text.slice(segment.startOffset,segment.endOffset),segment.text);
