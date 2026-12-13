@@ -31,7 +31,7 @@ export function decodeText(bytes:ArrayBuffer,encoding:TextEncoding|'auto'='auto'
 
 export function parseCsv(text:string,delimiter=''):ParsedTable{
   const parsed=Papa.parse<string[]>(text,{header:false,skipEmptyLines:false,dynamicTyping:false,delimiter,worker:false});
-  const diagnostics:ImportDiagnostic[]=parsed.errors.map(error=>({code:`csv-${error.code}`,severity:'error',message:error.message,rowNumber:(error.row??0)+1}));
+  const diagnostics:ImportDiagnostic[]=parsed.errors.map(error=>({code:`csv-${error.code}`,severity:error.code==='UndetectableDelimiter'?'warning':'error',message:error.message,rowNumber:(error.row??0)+1}));
   const matrix=parsed.data;
   if(!matrix.length)throw new Error('CSV não contém cabeçalho.');
   const headers=matrix[0].map(value=>String(value??'').trim());
@@ -42,8 +42,9 @@ export function parseCsv(text:string,delimiter=''):ParsedTable{
   const rows:string[][]=[];
   matrix.slice(1).forEach((row,index)=>{
     const values=headers.map((_,column)=>String(row[column]??''));
-    if(values.length!==row.length)diagnostics.push({code:'row-width-mismatch',severity:'error',message:`Linha com ${row.length} campos; esperados ${headers.length}.`,rowNumber:index+2});
-    if(values.every(value=>!value.trim()))diagnostics.push({code:'empty-row',severity:'warning',message:'Linha vazia ignorada.',rowNumber:index+2});
+    const empty=values.every(value=>!value.trim());
+    if(!empty&&values.length!==row.length)diagnostics.push({code:'row-width-mismatch',severity:'error',message:`Linha com ${row.length} campos; esperados ${headers.length}.`,rowNumber:index+2});
+    if(empty)diagnostics.push({code:'empty-row',severity:'warning',message:'Linha vazia ignorada.',rowNumber:index+2});
     rows.push(values);
   });
   return {sheetName:'CSV',headers,rows,diagnostics};

@@ -11,6 +11,7 @@ const {buildSimilarity,correlation,exportCsv}=await vite.ssrLoadModule('/src/fea
 const text=(name,content,type='text/csv')=>new File([content],name,{type});
 const csv=parseCsv('respondent_id,response_id,question_a,question_b\n001,r1,"Line one\nLine two",yes\n002,r2,,no\n');
 assert.deepEqual(csv.headers,['respondent_id','response_id','question_a','question_b']);
+const smallCsv=parseCsv('respondent_id,text\nR1,Uma frase.\n');assert.ok(!smallCsv.diagnostics.some(item=>item.severity==='error'),'small valid CSV with trailing newline must not be blocked');
 assert.equal(csv.rows[0][2],'Line one\nLine two');
 assert.equal(csv.rows[0][0],'001','CSV identifiers retain leading zeroes');
 assert.equal(decodeText(new Uint8Array([0xff,0xfe,0x41,0x00]).buffer),'A');
