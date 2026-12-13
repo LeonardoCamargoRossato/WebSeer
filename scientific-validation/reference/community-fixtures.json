@@ -1,0 +1,18 @@
+{
+  "fixtures": [
+    {
+      "id": "two-triangles-with-bridge",
+      "nodes": ["A", "B", "C", "D", "E", "F"],
+      "edges": [["A", "B", 1], ["A", "C", 1], ["B", "C", 1], ["D", "E", 1], ["D", "F", 1], ["E", "F", 1], ["C", "D", 1]],
+      "partition": {"A": "left", "B": "left", "C": "left", "D": "right", "E": "right", "F": "right"},
+      "expected": {"nodes": 6, "edges": 7, "weight": 7, "density": 0.4666666666666667, "average_degree": 2.3333333333333335, "components": 1, "modularity": 0.35714285714285715}
+    },
+    {
+      "id": "disconnected-weighted-pairs",
+      "nodes": ["A", "B", "C", "D"],
+      "edges": [["A", "B", 2], ["C", "D", 1]],
+      "partition": {"A": "left", "B": "left", "C": "right", "D": "right"},
+      "expected": {"nodes": 4, "edges": 2, "weight": 3, "density": 0.3333333333333333, "average_degree": 1, "components": 2, "modularity": 0.4444444444444444}
+    }
+  ]
+}
