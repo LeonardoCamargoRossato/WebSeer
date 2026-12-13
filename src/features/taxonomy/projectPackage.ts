@@ -5,7 +5,8 @@ import {MAX_IMPORT_FILE_BYTES} from './importers';
 const FORMAT='webseer-scientific-project';
 const MAX_PACKAGE_BYTES=100*1024*1024;
 interface EncodedRevision extends Omit<CorpusRevision,'sourceArtifact'>{sourceArtifact:Omit<SourceArtifact,'original'>&{originalBase64:string}}
-export interface ScientificProjectPackage {format:typeof FORMAT;formatVersion:1;exportedAt:string;project:ScientificProject;corpusRevisions:EncodedRevision[]}
+export interface ScientificProjectPackage {format:typeof FORMAT;formatVersion:2;exportedAt:string;project:ScientificProject;corpusRevisions:EncodedRevision[];integrity:Record<string,string>}
+export interface LegacyScientificProjectPackage {format:typeof FORMAT;formatVersion:1;exportedAt:string;project:ScientificProject;corpusRevisions:EncodedRevision[]}
 
 function bytesToBase64(bytes:Uint8Array){let binary='';for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));return btoa(binary)}
 function base64ToBytes(value:string){const binary=atob(value);return Uint8Array.from(binary,char=>char.charCodeAt(0))}
@@ -13,15 +14,17 @@ function base64ToBytes(value:string){const binary=atob(value);return Uint8Array.
 export async function createProjectPackage(project:ScientificProject,revisions:CorpusRevision[]):Promise<ScientificProjectPackage>{
   const corpusRevisions:EncodedRevision[]=[];
   for(const revision of revisions){const {original,...artifact}=revision.sourceArtifact;const bytes=new Uint8Array(await original.arrayBuffer());corpusRevisions.push({...revision,sourceArtifact:{...artifact,originalBase64:bytesToBase64(bytes)}})}
-  const result:ScientificProjectPackage={format:FORMAT,formatVersion:1,exportedAt:new Date().toISOString(),project,corpusRevisions};
+  const integrity:Record<string,string>={};for(const revision of corpusRevisions)integrity[revision.id]=await digestCanonical({...revision,sourceArtifact:{...revision.sourceArtifact,originalBase64:undefined}});const result:ScientificProjectPackage={format:FORMAT,formatVersion:2,exportedAt:new Date().toISOString(),project,corpusRevisions,integrity};
   const json=JSON.stringify(result);if(new Blob([json]).size>MAX_PACKAGE_BYTES)throw new Error('O pacote excede o limite de exportação de 100 MiB. Exporte menos revisões por vez.');return result;
 }
 
 function isObject(value:unknown):value is Record<string,unknown>{return typeof value==='object'&&value!==null}
+async function digestCanonical(value:unknown){const canonical=(item:unknown):string=>Array.isArray(item)?`[${item.map(canonical).join(',')}]`:isObject(item)?`{${Object.keys(item).filter(key=>item[key]!==undefined).sort().map(key=>`${JSON.stringify(key)}:${canonical(item[key])}`).join(',')}}`:JSON.stringify(item);const bytes=new TextEncoder().encode(canonical(value));const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')}
 export async function parseProjectPackage(file:File):Promise<{project:ScientificProject;revisions:CorpusRevision[]}>{
   if(file.size>MAX_PACKAGE_BYTES)throw new Error('O pacote excede o limite de importação de 100 MiB.');
   const value:unknown=JSON.parse(await file.text());
-  if(!isObject(value)||value.format!==FORMAT||value.formatVersion!==1||!isObject(value.project)||!Array.isArray(value.corpusRevisions))throw new Error('Este arquivo não é um pacote WebSeer Scientific Project compatível.');
+  if(!isObject(value)||value.format!==FORMAT||![1,2].includes(Number(value.formatVersion))||!isObject(value.project)||!Array.isArray(value.corpusRevisions))throw new Error('Este arquivo não é um pacote WebSeer Scientific Project compatível.');
+  if(value.formatVersion===2){if(!isObject(value.integrity))throw new Error('Manifesto de integridade ausente no pacote.');for(const revision of value.corpusRevisions){if(!isObject(revision)||typeof revision.id!=='string'||typeof value.integrity[revision.id]!=='string'||await digestCanonical({...revision,sourceArtifact:{...(revision.sourceArtifact as Record<string,unknown>),originalBase64:undefined}})!==value.integrity[revision.id])throw new Error('Falha de integridade nos dados derivados da revisão do corpus.')}}
   const sourceProject=value.project as unknown as ScientificProject;
   if(typeof sourceProject.title!=='string'||!Array.isArray(sourceProject.corpusRevisionIds))throw new Error('Metadados do projeto inválidos.');
   const newProjectId=crypto.randomUUID();const revisions:CorpusRevision[]=[];

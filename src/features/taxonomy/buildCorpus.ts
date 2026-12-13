@@ -29,7 +29,7 @@ function buildUnits(records:ResponseRecord[],kind:UnitConfiguration['segmentatio
 }
 
 export function buildCorpusRevision(input:{id:string;projectId:string;revisionNumber:number;name:string;sourceArtifact:SourceArtifact;sourceSheet?:string;table:ParsedTable;fieldMapping:ImportColumnMapping;unitConfiguration:UnitConfiguration;now?:string}):CorpusRevision{
-  const {table,fieldMapping,sourceArtifact}=input;const diagnostics=[...table.diagnostics];
+  const {table,fieldMapping,sourceArtifact}=input;const diagnostics=[...table.diagnostics];const unitConfiguration={...input.unitConfiguration,cooccurrenceUnit:input.unitConfiguration.cooccurrenceUnit??input.unitConfiguration.segmentationUnit};
   if(!fieldMapping.responseColumns.length)diagnostics.push({code:'missing-response-column',severity:'error',message:'Selecione pelo menos uma coluna de resposta.'});
   const records:ResponseRecord[]=[];const responseHashes=new Map<string,number>();const repeatedTexts=new Map<string,number>();let usableRows=0;
   table.rows.forEach((row,index)=>{
@@ -55,8 +55,8 @@ export function buildCorpusRevision(input:{id:string;projectId:string;revisionNu
   });
   if(usableRows===0)diagnostics.push({code:'no-data-rows',severity:'error',message:'O arquivo não possui linhas de resposta para importar.'});
   for(const [text,count] of repeatedTexts)if(count>1)diagnostics.push({code:'possible-duplicate-text',severity:'warning',message:`Texto idêntico encontrado ${count} vezes. Registros repetidos foram preservados.`,count});
-  if(input.unitConfiguration.segmentationUnit==='respondent'&&!fieldMapping.respondentId)diagnostics.push({code:'respondent-unit-needs-mapping',severity:'error',message:'A unidade “respondente” exige o mapeamento de Respondent ID.'});
-  if(input.unitConfiguration.segmentationUnit==='page'&&!fieldMapping.pageNumber&&!table.pageNumbers?.some(Boolean))diagnostics.push({code:'page-unit-needs-mapping',severity:'error',message:'A unidade “página” exige dados de página na origem.'});
-  const analysisUnits=buildUnits(records,input.unitConfiguration.segmentationUnit,diagnostics);
-  return {id:input.id,projectId:input.projectId,revisionNumber:input.revisionNumber,name:input.name,schemaVersion:1,sourceArtifact,sourceSheet:input.sourceSheet||undefined,importedAt:input.now??new Date().toISOString(),fieldMapping,unitConfiguration:input.unitConfiguration,records,analysisUnits,diagnostics,respondentCount:new Set(records.map(record=>record.respondentId).filter((value):value is string=>Boolean(value))).size};
+  if(unitConfiguration.segmentationUnit==='respondent'&&!fieldMapping.respondentId)diagnostics.push({code:'respondent-unit-needs-mapping',severity:'error',message:'A unidade “respondente” exige o mapeamento de Respondent ID.'});
+  if(unitConfiguration.segmentationUnit==='page'&&!fieldMapping.pageNumber&&!table.pageNumbers?.some(Boolean))diagnostics.push({code:'page-unit-needs-mapping',severity:'error',message:'A unidade “página” exige dados de página na origem.'});
+  const analysisUnits=buildUnits(records,unitConfiguration.segmentationUnit,diagnostics);
+  return {id:input.id,projectId:input.projectId,revisionNumber:input.revisionNumber,name:input.name,schemaVersion:1,sourceArtifact,sourceSheet:input.sourceSheet||undefined,importedAt:input.now??new Date().toISOString(),fieldMapping,unitConfiguration,records,analysisUnits,diagnostics,respondentCount:new Set(records.map(record=>record.respondentId).filter((value):value is string=>Boolean(value))).size};
 }
