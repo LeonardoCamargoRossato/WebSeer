@@ -18,7 +18,7 @@ const fs=require('node:fs');
  await page.locator('.taxonomySidebar nav button').filter({hasText:'Gestão do corpus'}).click();
  await page.locator('input[type=file]').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('respondent_id,text\nR1,"alpha beta gamma"\nR2,"alpha beta delta"\nR3,"alpha beta epsilon"\n')});
  await page.getByText('fixture.csv',{exact:true}).waitFor();await page.getByRole('button',{name:'Continuar',exact:true}).click();
- await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Importar revisão',exact:true}).waitFor();
+ await page.getByLabel('Respondente').selectOption('respondent_id');await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Importar revisão',exact:true}).waitFor();
  await page.getByText('Revisão do corpus salva',{exact:true}).waitFor();
  await page.getByText('Revisão do corpus salva',{exact:true}).waitFor();
  await page.locator('.taxonomySidebar nav button').filter({hasText:'Pré-processamento textual'}).click();await page.getByRole('heading',{name:'Pré-processamento textual'}).waitFor();await page.getByRole('button',{name:'Salvar execução',exact:true}).click();await page.getByText('Execução salva localmente.',{exact:true}).waitFor();
