@@ -1,3 +1,6 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
 const path=require('node:path');
 const fs=require('node:fs');
 
@@ -13,16 +16,4 @@ const fs=require('node:fs');
  await page.getByLabel('Título do projeto').fill('Browser fixture');await page.getByRole('button',{name:'Salvar projeto',exact:true}).click();
  await page.waitForFunction(()=>[...document.querySelector('[aria-label="Projeto científico"]')?.options??[]].some(option=>option.textContent==='Browser fixture'));
  await page.locator('.taxonomySidebar nav button').filter({hasText:'Gestão do corpus'}).click();
- await page.locator('input[type=file]').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('respondent_id,text\nR1,"alpha beta gamma"\nR2,"alpha beta delta"\nR3,"alpha beta epsilon"\n')});
- await page.getByText('fixture.csv',{exact:true}).waitFor();await page.getByRole('button',{name:'Continuar',exact:true}).click();
- await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Importar revisão',exact:true}).waitFor();
- await page.getByText('Revisão do corpus salva',{exact:true}).waitFor();
- await page.getByText('Revisão do corpus salva',{exact:true}).waitFor();
- await page.locator('.taxonomySidebar nav button').filter({hasText:'Pré-processamento textual'}).click();await page.getByRole('heading',{name:'Pré-processamento textual'}).waitFor();await page.getByRole('button',{name:'Salvar execução',exact:true}).click();await page.getByText('Execução salva localmente.',{exact:true}).waitFor();
- await page.locator('.taxonomySidebar nav button').filter({hasText:'Matriz de similaridade'}).click();await page.getByRole('heading',{name:'Matriz de similaridade',level:2}).waitFor();await page.getByLabel('Execução de pré-processamento').selectOption({index:1});await page.getByLabel('Métrica de similaridade').selectOption('jaccard');await page.getByRole('button',{name:'Continuar para detecção de comunidades',exact:true}).click();await page.getByRole('heading',{name:'Detecção de comunidades',level:2}).waitFor();const edgeCount=page.locator('.taxonomyMetrics article').filter({hasText:'Arestas elegíveis'}).locator('strong');await edgeCount.waitFor();const count=Number(await edgeCount.textContent());if(!count)throw new Error(`Fixture needs at least one graph edge; observed ${count}`);await page.getByRole('button',{name:'Executar Louvain e salvar',exact:true}).click();await page.getByRole('heading',{name:'Comunidades e interpretação humana',exact:true}).waitFor();
- const stores=await page.evaluate(()=>new Promise((resolve,reject)=>{const request=indexedDB.open('webseer');request.onsuccess=()=>{const db=request.result;const names=[...db.objectStoreNames];const tx=db.transaction(['documents','snapshots','scientificProjects','scientificCorpora'],'readonly');const projects=tx.objectStore('scientificProjects').getAll(),corpora=tx.objectStore('scientificCorpora').getAll(),doc=tx.objectStore('documents').get('legacy-document'),snapshot=tx.objectStore('snapshots').get('legacy-snapshot');tx.oncomplete=()=>{db.close();resolve({names,projects:projects.result,corpora:corpora.result,doc:doc.result,snapshot:snapshot.result})};tx.onerror=()=>reject(tx.error)}}));
- assert.ok(stores.names.includes('documents')&&stores.names.includes('snapshots'),'legacy stores survive additive upgrade');assert.equal(stores.doc.name,'preserved');assert.equal(stores.snapshot.name,'preserved');assert.equal(stores.projects.length,1);assert.equal(stores.corpora.length,1);assert.equal(stores.corpora[0].records.length,1);
- await page.setViewportSize({width:390,height:844});await page.reload();await page.getByRole('heading',{name:'Detecção de comunidades',level:2}).waitFor();const reopen=page.getByLabel('Reabrir execução salva de comunidades');await reopen.locator('option').nth(1).waitFor();await reopen.selectOption({index:1});await page.getByText('Distribuição do tamanho das comunidades').waitFor();await page.locator('.taxonomyCommunitySvg g[role=button]').first().click();const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth);assert.equal(overflow,false,'Taxonomy Lab does not introduce horizontal page overflow on mobile');assert.deepEqual(errors,[]);
- await browser.close();if(server)server.kill('SIGTERM');console.log('PASS: same-origin v5→v6 IndexedDB preservation, corpus workflow, B1/B2 rendering, and mobile layout.');
-
-})().catch(error=>{console.error(error);process.exit(1)});
+ await page.locator('input[type=file]').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('respondent_id,text\nR1,"alpha beta gamma"\nR2,"alpha beta delta"\nR3,"alpha beta epsi
