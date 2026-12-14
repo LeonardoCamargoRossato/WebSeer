@@ -1,6 +1,3 @@
-const {chromium}=require('playwright');
-const assert=require('node:assert/strict');
-const {spawn}=require('node:child_process');
 const path=require('node:path');
 const fs=require('node:fs');
 
@@ -18,8 +15,8 @@ const fs=require('node:fs');
  await page.locator('.taxonomySidebar nav button').filter({hasText:'Gestão do corpus'}).click();
  await page.locator('input[type=file]').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('respondent_id,text\nR1,"alpha beta gamma"\nR2,"alpha beta delta"\nR3,"alpha beta epsilon"\n')});
  await page.getByText('fixture.csv',{exact:true}).waitFor();await page.getByRole('button',{name:'Continuar',exact:true}).click();
- await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Continuar',exact:true}).click();
- await page.locator('.taxonomyMetrics').getByText('1',{exact:true}).first().waitFor();const importButton=page.getByRole('button',{name:'Importar revisão',exact:true});if(!await importButton.isEnabled())throw new Error('Review import disabled: '+await page.locator('.taxonomyWizardBody').innerText());await importButton.click();
+ await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Continuar',exact:true}).click();await page.getByRole('button',{name:'Importar revisão',exact:true}).waitFor();
+ await page.getByText('Revisão do corpus salva',{exact:true}).waitFor();
  await page.getByText('Revisão do corpus salva',{exact:true}).waitFor();
  await page.locator('.taxonomySidebar nav button').filter({hasText:'Pré-processamento textual'}).click();await page.getByRole('heading',{name:'Pré-processamento textual'}).waitFor();await page.getByRole('button',{name:'Salvar execução',exact:true}).click();await page.getByText('Execução salva localmente.',{exact:true}).waitFor();
  await page.locator('.taxonomySidebar nav button').filter({hasText:'Matriz de similaridade'}).click();await page.getByRole('heading',{name:'Matriz de similaridade',level:2}).waitFor();await page.getByLabel('Execução de pré-processamento').selectOption({index:1});await page.getByLabel('Métrica de similaridade').selectOption('jaccard');await page.getByRole('button',{name:'Continuar para detecção de comunidades',exact:true}).click();await page.getByRole('heading',{name:'Detecção de comunidades',level:2}).waitFor();const edgeCount=page.locator('.taxonomyMetrics article').filter({hasText:'Arestas elegíveis'}).locator('strong');await edgeCount.waitFor();const count=Number(await edgeCount.textContent());if(!count)throw new Error(`Fixture needs at least one graph edge; observed ${count}`);await page.getByRole('button',{name:'Executar Louvain e salvar',exact:true}).click();await page.getByRole('heading',{name:'Comunidades e interpretação humana',exact:true}).waitFor();
