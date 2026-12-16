@@ -14,7 +14,7 @@ const fs=require('node:fs');
  await page.goto(target,{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Taxonomy Lab',exact:true}).click();
  await page.getByRole('heading',{name:'Taxonomy Lab',exact:true,level:1}).waitFor();await page.getByRole('button',{name:'Carregar demonstração completa',exact:true}).click();await page.getByRole('heading',{name:'Taxonomia supervisionada por pesquisadores'}).waitFor();await page.locator('.taxonomySidebar nav button').filter({hasText:'Projetos de pesquisa'}).click();await page.locator('.taxonomyProjectActions').getByRole('button',{name:'Novo projeto',exact:true}).click();
  await page.getByLabel('Título do projeto').fill('Browser fixture');await page.getByRole('button',{name:'Salvar projeto',exact:true}).click();
- await page.waitForFunction(()=>[...document.querySelector('[aria-label="Projeto científico"]')?.options??[]].some(option=>option.textContent==='Browser fixture'));
+ await page.waitForFunction(()=>[...document.querySelector('[aria-label="Projeto científico"]')?.options??[]].some(option=>option.textContent==='Browser fixture'));await page.getByLabel('Projeto científico').selectOption({label:'Browser fixture'});
  await page.locator('.taxonomySidebar nav button').filter({hasText:'Gestão do corpus'}).click();
  await page.locator('input[type=file]').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('respondent_id,text\nR1,"alpha beta gamma"\nR2,"alpha beta delta"\nR3,"alpha beta epsilon"\n')});
  await page.getByText('fixture.csv',{exact:true}).waitFor();await page.getByRole('button',{name:'Continuar',exact:true}).click();
