@@ -10,5 +10,8 @@ export interface CommunityRun {
   diagnostics: { excludedIsolatedNodeIds: string[]; warnings: string[] };
   createdAt: string; softwareVersion: string; gitCommit: string | null; schemaVersion: 1;
   graph: GraphArtifact;
+  /** Human-reviewed annotations; communities remain mathematical evidence, never taxonomy nodes. */
+  evidenceReviews?: Array<{communityId:string;responseRecordId:string;decision:'include'|'exclude'|'pending';reason:string;reviewer:string;updatedAt:string}>;
+  categoryMappings?: Array<{communityId:string;taxonomyId:string;categoryId:string;reason:string;reviewer:string;updatedAt:string}>;
 }
 
