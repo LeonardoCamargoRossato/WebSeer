@@ -40,7 +40,7 @@ export async function parseProjectPackage(file:File):Promise<{project:Scientific
   for(const book of sourceArtifacts.codebooks){if(!sourceTaxonomyIds.has(book.taxonomyId)||!Array.isArray(book.codes)||book.codes.some(code=>!code||typeof code.id!=='string'||code.categoryId!==null&&!sourceCategoryIds.has(code.categoryId)&&!sourceConceptIds.has(code.categoryId))||new Set(book.codes.map(code=>code.id)).size!==book.codes.length)throw new Error('O pacote contém um codebook com referências inválidas.');}
   for(const session of sourceArtifacts.codingSessions){const revision=value.corpusRevisions.find(item=>isObject(item)&&item.id===session.corpusRevisionId),taxonomy=sourceArtifacts.taxonomies.find(item=>item.id===session.taxonomyId),book=codebookById.get(session.codebookId);if(session.projectId!==(value.project as unknown as ScientificProject).id||!revision||!taxonomy||!book||book.taxonomyId!==taxonomy.id||!Array.isArray(session.unitIds)||session.unitIds.some(id=>!sourceUnits.has(id))||new Set(session.unitIds).size!==session.unitIds.length||!Array.isArray(session.reviewerIds)||session.reviewerIds.length<2||new Set(session.reviewerIds).size!==session.reviewerIds.length||!Array.isArray(session.classScale)||session.classScale.length<1)throw new Error('O pacote contém uma sessão de codificação incompatível ou com referências inválidas.');}
   for(const judgment of sourceArtifacts.judgments){const session=sessionById.get(judgment.sessionId),book=session&&codebookById.get(session.codebookId);if(!session||!book||!session.unitIds.includes(judgment.unitId)||!session.reviewerIds.includes(judgment.reviewerId)||!book.codes.some(code=>code.id===judgment.codeId)||!session.classScale.includes(judgment.value))throw new Error('O pacote contém um julgamento com unidade, avaliador, código ou escala inválidos.');}
-  for(const decision of sourceArtifacts.consensus){const session=sessionById.get(decision.sessionId);if(!session||!session.unitIds.includes(decision.unitId)||!decision.independentJudgmentIds.every(id=>judgmentById.has(id)))throw new Error('O pacote contém uma decisão consensual sem julgamentos independentes válidos.');}
+  for(const decision of sourceArtifacts.consensus){const session=sessionById.get(decision.sessionId);const independent=decision.independentJudgmentIds.map(id=>judgmentById.get(id));if(!session||!session.unitIds.includes(decision.unitId)||!Array.isArray(decision.independentJudgmentIds)||decision.independentJudgmentIds.length<2||new Set(decision.independentJudgmentIds).size!==decision.independentJudgmentIds.length||independent.some(item=>!item||item.sessionId!==session.id||item.unitId!==decision.unitId||item.codeId!==decision.codeId||item.status!=='final')||!session.reviewerIds.includes(decision.participants[0])||!session.reviewerIds.includes(decision.participants[1])||decision.participants[0]===decision.participants[1])throw new Error('O pacote contém uma decisão consensual sem pelo menos dois julgamentos independentes compatíveis.');}
   for(const evidence of sourceArtifacts.codingEvidence){if(!sourceUnits.has(evidence.unitId)||!Number.isInteger(evidence.startOffset)||!Number.isInteger(evidence.endOffset)||evidence.startOffset<0||evidence.endOffset<=evidence.startOffset||typeof evidence.text!=='string')throw new Error('O pacote contém evidência de trecho inválida.');if(evidence.judgmentId&&!judgmentById.has(evidence.judgmentId))throw new Error('A evidência aponta para um julgamento inexistente.');}
   const sourceProject=value.project as unknown as ScientificProject;
   if(typeof sourceProject.title!=='string'||!Array.isArray(sourceProject.corpusRevisionIds))throw new Error('Metadados do projeto inválidos.');
@@ -60,6 +60,7 @@ export async function parseProjectPackage(file:File):Promise<{project:Scientific
     }));
     revisions.push({...encoded,id:revisionId,projectId:newProjectId,sourceArtifact:{...artifact,id:newArtifactId,original},records,analysisUnits} as CorpusRevision);
   }
+  const taxonomyIds=new Map(sourceArtifacts.taxonomies.map(item=>[item.id,crypto.randomUUID()])),categoryIds=new Map(sourceArtifacts.categories.map(item=>[item.id,crypto.randomUUID()])),conceptIds=new Map(sourceArtifacts.categories.map(item=>[item.conceptId??item.id,crypto.randomUUID()])),bookIds=new Map(sourceArtifacts.codebooks.map(item=>[item.id,crypto.randomUUID()])),sessionIds=new Map(sourceArtifacts.codingSessions.map(item=>[item.id,crypto.randomUUID()])),judgmentIds=new Map(sourceArtifacts.judgments.map(item=>[item.id,crypto.randomUUID()]));
   const sourceExperiments=Array.isArray(value.experiments)?value.experiments as ScientificExperiment[]:[];const experimentIds=new Map(sourceExperiments.map(experiment=>[experiment.id,crypto.randomUUID()]));
   for(const experiment of sourceExperiments)if(isObject(experiment.result)&&Array.isArray(experiment.result.unitIds))for(const unitId of experiment.result.unitIds)if(typeof unitId==='string'&&!analysisUnitIds.has(unitId))analysisUnitIds.set(unitId,crypto.randomUUID());
   for(const experiment of sourceExperiments)if(isObject(experiment.result)){
@@ -69,8 +70,8 @@ export async function parseProjectPackage(file:File):Promise<{project:Scientific
     for(const cell of evidenceUnits)if(isObject(cell)&&Array.isArray(cell.pairEvidence))for(const evidence of cell.pairEvidence)if(isObject(evidence)&&typeof evidence.unitId==='string'&&!analysisUnitIds.has(evidence.unitId))analysisUnitIds.set(evidence.unitId,crypto.randomUUID());
   }
   const experiments=await Promise.all(sourceExperiments.map(async experiment=>{
-    const newId=experimentIds.get(experiment.id)!;const config=remapExperimentValue(experiment.config,{projectId:newProjectId,revisionIds,experimentIds,recordIds,analysisUnitIds,artifactIds});
-    let result=remapExperimentValue(experiment.result,{projectId:newProjectId,revisionIds,experimentIds,recordIds,analysisUnitIds,artifactIds});
+    const newId=experimentIds.get(experiment.id)!;const config=remapExperimentValue(experiment.config,{projectId:newProjectId,revisionIds,experimentIds,recordIds,analysisUnitIds,artifactIds,taxonomyIds,categoryIds});
+    let result=remapExperimentValue(experiment.result,{projectId:newProjectId,revisionIds,experimentIds,recordIds,analysisUnitIds,artifactIds,taxonomyIds,categoryIds});
     let nextConfig=config as Record<string,unknown>;
     if(experiment.stage==='community'&&isObject(result)&&isObject(result.graph)){
       const graph=result.graph;const graphHash=await digestCanonical({projectId:graph.projectId,corpusRevisionId:graph.corpusRevisionId,preprocessingRunId:graph.preprocessingRunId,similarityRunId:graph.similarityRunId,vocabularyHash:graph.vocabularyHash,metric:graph.metric,nodes:graph.nodes,edges:graph.edges,graphConfiguration:graph.graphConfiguration,provenance:graph.provenance});
@@ -78,7 +79,6 @@ export async function parseProjectPackage(file:File):Promise<{project:Scientific
     }
     return {...experiment,id:newId,projectId:newProjectId,revisionId:revisionIds.get(experiment.revisionId)??experiment.revisionId,config:nextConfig,result};
   }));
-  const taxonomyIds=new Map(sourceArtifacts.taxonomies.map(item=>[item.id,crypto.randomUUID()])),categoryIds=new Map(sourceArtifacts.categories.map(item=>[item.id,crypto.randomUUID()])),conceptIds=new Map(sourceArtifacts.categories.map(item=>[item.conceptId??item.id,crypto.randomUUID()])),bookIds=new Map(sourceArtifacts.codebooks.map(item=>[item.id,crypto.randomUUID()])),sessionIds=new Map(sourceArtifacts.codingSessions.map(item=>[item.id,crypto.randomUUID()])),judgmentIds=new Map(sourceArtifacts.judgments.map(item=>[item.id,crypto.randomUUID()]));
   const taxonomies=sourceArtifacts.taxonomies.map(item=>({...item,id:taxonomyIds.get(item.id)!,projectId:newProjectId}));
   const categories=sourceArtifacts.categories.map(item=>({...item,id:categoryIds.get(item.id)!,taxonomyId:taxonomyIds.get(item.taxonomyId)??item.taxonomyId,conceptId:conceptIds.get(item.conceptId??item.id),parentId:item.parentId?categoryIds.get(item.parentId)??null:null}));
   const codeIds=new Map<string,string>();sourceArtifacts.codebooks.forEach(book=>book.codes.forEach(code=>codeIds.set(code.id,crypto.randomUUID())));const categoryConceptById=new Map(sourceArtifacts.categories.map(item=>[item.id,conceptIds.get(item.conceptId??item.id)??null]));
@@ -93,7 +93,7 @@ export async function parseProjectPackage(file:File):Promise<{project:Scientific
   return {project,revisions,experiments,researchArtifacts};
 }
 
-type ExperimentReferenceMaps={projectId:string;revisionIds:Map<string,string>;experimentIds:Map<string,string>;recordIds:Map<string,string>;analysisUnitIds:Map<string,string>;artifactIds:Map<string,string>};
+type ExperimentReferenceMaps={projectId:string;revisionIds:Map<string,string>;experimentIds:Map<string,string>;recordIds:Map<string,string>;analysisUnitIds:Map<string,string>;artifactIds:Map<string,string>;taxonomyIds:Map<string,string>;categoryIds:Map<string,string>};
 function remapExperimentValue(value:unknown,maps:ExperimentReferenceMaps,key=''):unknown{
   if(Array.isArray(value))return value.map(item=>remapExperimentValue(item,maps,key));
   if(!isObject(value)){
@@ -106,6 +106,8 @@ function remapExperimentValue(value:unknown,maps:ExperimentReferenceMaps,key='')
     if(key==='responseRecordId'||key==='recordId')return maps.recordIds.get(value)??value;
     if(key==='unitId')return maps.analysisUnitIds.get(value)??value;
     if(key==='documentId')return maps.artifactIds.get(value)??value;
+    if(key==='taxonomyId')return maps.taxonomyIds.get(value)??value;
+    if(key==='categoryId')return maps.categoryIds.get(value)??value;
     return value;
   }
   const out:Record<string,unknown>={};
