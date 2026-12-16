@@ -33,6 +33,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r scientific-validation/reference/requirements.txt
       - run: python scientific-validation/reference/validate_community.py
+      - run: python scientific-validation/reference/validate_reliability.py
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v3

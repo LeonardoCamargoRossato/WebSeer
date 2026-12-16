@@ -1,1 +1,8 @@
+numpy==2.3.5
+scikit-learn==1.8.0
+krippendorff==0.8.1
 networkx==3.5
+
+scikit-learn==1.8.0
+krippendorff==0.8.1
+numpy==2.3.5
