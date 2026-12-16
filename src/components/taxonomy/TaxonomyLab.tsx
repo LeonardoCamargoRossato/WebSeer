@@ -10,6 +10,8 @@ import {ANALYSIS_UNIT_OPTIONS,type AnalysisUnitKind,type CorpusRevision,type Imp
 import './taxonomyLab.css';
 import {PreprocessingPage,SimilarityPage} from './CheckpointB';
 import {CommunityPage} from './community/CommunityPage';
+import {TaxonomyBuilderPage} from './TaxonomyBuilderPage';
+import {ReliabilityPage} from './ReliabilityPage';
 
 type Stage='overview'|'projects'|'corpus'|'preprocessing'|'similarity'|'community'|'robustness'|'builder'|'reliability'|'reports';
 type ImportFormat='csv'|'xlsx'|'txt'|'md'|'docx'|'pdf';
@@ -47,8 +49,8 @@ const STAGES:{id:Stage;key:keyof typeof TEXT['pt-BR'];group:'base'|'future';prer
  {id:'similarity',key:'similarity',group:'base',prerequisite:'Text Preprocessing'},
  {id:'community',key:'community',group:'base',prerequisite:'Similarity Matrix'},
  {id:'robustness',key:'robustness',group:'future',prerequisite:'Community Detection'},
- {id:'builder',key:'builder',group:'future',prerequisite:'Corpus Management; Community Detection'},
- {id:'reliability',key:'reliability',group:'future',prerequisite:'Taxonomy Builder'},
+ {id:'builder',key:'builder',group:'base',prerequisite:'Research Projects'},
+ {id:'reliability',key:'reliability',group:'base',prerequisite:'Matched independent ratings'},
  {id:'reports',key:'reports',group:'future',prerequisite:'Scientific experiments'}
 ];
 const LABEL_KEYS:{key:keyof ImportColumnMapping;label:string;option:'optional'}[]=[
@@ -96,7 +98,7 @@ export default function TaxonomyLab(){
  const navigate=(next:Stage)=>{setStage(next);const hash=next==='overview'?'#taxonomy-lab':`#taxonomy-lab/${next}`;history.replaceState(null,'',hash);window.scrollTo({top:0,left:0,behavior:'instant'})};
  const refresh=async(selected?:string)=>{const [nextProjects,nextCorpora,nextExperiments]=await Promise.all([listScientificProjects(),getScientificCorpora(),getScientificExperiments()]);nextProjects.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));setProjects(nextProjects);setCorpora(nextCorpora);setExperiments(nextExperiments);if(selected)setSelectedId(selected);else if(!nextProjects.some(item=>item.id===selectedId))setSelectedId(nextProjects.find(item=>item.status==='active')?.id??nextProjects[0]?.id??'')};
  const projectExperiments=experiments.filter(item=>item.projectId===selectedId);
- const statusFor=(id:Stage):StageStatus=>id==='overview'?'completed':id==='projects'?projects.length?'completed':'in-progress':id==='corpus'?projectCorpora.length?'completed':project?'in-progress':'not-started':id==='preprocessing'?projectExperiments.some(item=>item.stage==='preprocessing')?'completed':projectCorpora.length?'in-progress':'not-started':id==='similarity'?projectExperiments.some(item=>item.stage==='similarity')?'completed':projectExperiments.some(item=>item.stage==='preprocessing')?'in-progress':'not-started':id==='community'?projectExperiments.some(item=>item.stage==='community')?'completed':projectExperiments.some(item=>item.stage==='similarity')?'in-progress':'not-started':'unavailable';
+ const statusFor=(id:Stage):StageStatus=>id==='overview'?'completed':id==='projects'?projects.length?'completed':'in-progress':id==='corpus'?projectCorpora.length?'completed':project?'in-progress':'not-started':id==='preprocessing'?projectExperiments.some(item=>item.stage==='preprocessing')?'completed':projectCorpora.length?'in-progress':'not-started':id==='similarity'?projectExperiments.some(item=>item.stage==='similarity')?'completed':projectExperiments.some(item=>item.stage==='preprocessing')?'in-progress':'not-started':id==='community'?projectExperiments.some(item=>item.stage==='community')?'completed':projectExperiments.some(item=>item.stage==='similarity')?'in-progress':'not-started':id==='builder'||id==='reliability'?'in-progress':'unavailable';
  const stageTitle=(id:Stage)=>copy[STAGES.find(item=>item.id===id)?.key??'overview'] as string;
  const beginProject=(value?:ScientificProject)=>{setEditingId(value?.id??null);setEditor(value?{title:value.title,description:value.description,researchQuestion:value.researchQuestion,researchArea:value.researchArea,language:value.language,responsiblePerson:value.responsiblePerson}:{...blankDraft});navigate('projects')};
  const saveProject=async(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!editor)return;const now=new Date().toISOString();const current=editingId?projects.find(item=>item.id===editingId):undefined;const next:ScientificProject={id:current?.id??crypto.randomUUID(),...editor,status:current?.status??'active',corpusRevisionIds:current?.corpusRevisionIds??[],experimentIds:current?.experimentIds??[],taxonomyVersionIds:current?.taxonomyVersionIds??[],codebookVersionIds:current?.codebookVersionIds??[],codingSessionIds:current?.codingSessionIds??[],reportIds:current?.reportIds??[],createdAt:current?.createdAt??now,updatedAt:now};try{const saved=await saveScientificProject(next);await refresh(saved.id);setEditor(null);setFlash(copy.save)}catch{setStorageFailure(copy.failed)}};
@@ -177,6 +179,8 @@ export default function TaxonomyLab(){
     {!loading&&stage==='preprocessing'&&<PreprocessingPage project={project} revisions={projectCorpora} en={en}/>}
     {!loading&&stage==='similarity'&&<SimilarityPage project={project} revisions={projectCorpora} en={en}/>}
     {!loading&&stage==='community'&&<CommunityPage project={project} revisions={projectCorpora} en={en}/>}
+    {!loading&&stage==='builder'&&<TaxonomyBuilderPage project={project} revisions={projectCorpora} en={en}/>}
+    {!loading&&stage==='reliability'&&<ReliabilityPage en={en}/>}
     {!loading&&STAGES.some(item=>item.id===stage&&item.group==='future')&&<section className="taxonomyFuture"><span className="taxonomyPill unavailable">{copy.status.unavailable}</span><div className="taxonomyPageHeading"><span className="eyebrow">{STAGES.findIndex(item=>item.id===stage)+1} / {stageTitle(stage)}</span><h2>{stageTitle(stage)}</h2><p>{copy.futureTitle}</p></div><div className="taxonomyFutureCard"><Icon name={stage}/><p>{copy.futureBody}</p><dl><dt>{copy.futurePrereq}</dt><dd>{STAGES.find(item=>item.id===stage)?.prerequisite}</dd></dl></div></section>}
    </main>
   </div>
