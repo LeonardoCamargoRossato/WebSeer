@@ -27,4 +27,10 @@ for weight, key in (("linear", "weighted_linear"), ("quadratic", "weighted_quadr
     actual = cohen_kappa_score(a, b, labels=["Absent", "Partial", "Present"], weights=weight)
     assert abs(actual - expected[key]) < tol, (weight, actual)
 
+missing = fixtures["multi_rater_missing"]
+domain = {label: index for index, label in enumerate(sorted({value for row in missing["raters"] for value in row if value is not None}))}
+data = np.array([[domain[value] if value is not None else np.nan for value in row] for row in missing["raters"]], dtype=float)
+alpha_missing = krippendorff.alpha(reliability_data=data, level_of_measurement="nominal")
+assert abs(alpha_missing - missing["expected"]["krippendorff_alpha"]) < tol
+
 print("Independent reliability validation: OK (scikit-learn and krippendorff)")

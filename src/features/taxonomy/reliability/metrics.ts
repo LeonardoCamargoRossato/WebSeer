@@ -29,11 +29,10 @@ export function weightedKappa(a:Rating[],b:Rating[],classes:string[],weight:'lin
 /** Krippendorff nominal alpha using coincidence counts with finite-population expected disagreement. */
 export function krippendorffAlpha(ratings:Rating[][]):ReliabilityResult{
  const labels=[...new Set(ratings.flat().filter((v):v is string|number=>v!==null&&v!==undefined).map(String))].sort();
- const counts=new Map<string,number>();let pairs=0;
- for(const unit of ratings){const valid=unit.filter((v):v is string|number=>v!==null&&v!==undefined).map(String);if(valid.length<2)continue; pairs+=valid.length*(valid.length-1);for(const x of valid)for(const y of valid)if(x!==y)counts.set(`${x}\u0000${y}`,(counts.get(`${x}\u0000${y}`)??0)+1)}
+ let pairs=0,observedMass=0,coincidenceMass=0;
+ for(const unit of ratings){const valid=unit.filter((v):v is string|number=>v!==null&&v!==undefined).map(String);if(valid.length<2)continue; pairs+=valid.length*(valid.length-1);coincidenceMass+=valid.length;for(let i=0;i<valid.length;i++)for(let j=0;j<valid.length;j++)if(i!==j&&valid[i]!==valid[j])observedMass+=1/(valid.length-1)}
  if(!pairs)return {value:null,reason:'No units have at least two valid ratings.',n:0};
  const total=ratings.reduce((sum,unit)=>sum+unit.filter(v=>v!==null&&v!==undefined).length,0),marginal=new Map<string,number>();for(const unit of ratings)for(const value of unit)if(value!==null&&value!==undefined)marginal.set(String(value),(marginal.get(String(value))??0)+1);
- let doNumerator=0;for(const [key,count] of counts){const [x,y]=key.split('\u0000');if(x!==y)doNumerator+=count}
- const observedDisagreement=doNumerator/pairs;let expectedNumerator=0;for(const x of labels)for(const y of labels)if(x!==y)expectedNumerator+=(marginal.get(x)??0)*(marginal.get(y)??0);
- const expectedDisagreement=expectedNumerator/(total*(total-1));return expectedDisagreement===0?{value:null,reason:'Expected disagreement is 0; alpha is undefined.',n:pairs}:{value:1-observedDisagreement/expectedDisagreement,n:pairs};
+ let expectedNumerator=0;for(const x of labels)for(const y of labels)if(x!==y)expectedNumerator+=(marginal.get(x)??0)*(marginal.get(y)??0);
+ const expectedDisagreement=expectedNumerator/(total*(total-1));const observedDisagreement=observedMass/coincidenceMass;return expectedDisagreement===0?{value:null,reason:'Expected disagreement is 0; alpha is undefined.',n:pairs}:{value:1-observedDisagreement/expectedDisagreement,n:pairs};
 }

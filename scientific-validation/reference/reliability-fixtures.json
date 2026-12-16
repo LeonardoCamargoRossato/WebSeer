@@ -12,5 +12,9 @@
       ["Absent","Absent","Absent","Partial","Absent","Partial","Present","Partial","Present","Present","Partial","Present"]
     ],
     "expected": {"cohen_kappa": 0.5, "weighted_linear": 0.625, "weighted_quadratic": 0.75}
+  },
+  "multi_rater_missing": {
+    "raters": [["A","A","B","A","B"],["A","B","B","A",null],["A",null,"B","B",null]],
+    "expected": {"krippendorff_alpha": 0.3333333333333333,"eligible_units": 4,"ratings_used": 12}
   }
 }
