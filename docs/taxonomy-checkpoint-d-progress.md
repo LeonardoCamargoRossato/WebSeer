@@ -34,8 +34,8 @@
 
 - Add category coverage export, printable codebook/report views, and richer SVG layout with connectors and evidence labels.
 - Add candidate-segment triage and explicit community-to-category mapping. Community findings must remain evidence, not automatic categories.
-- Expand validation for XLSX multi-sheet selection, malformed and oversized packages, consensus edge cases, and mobile D screens.
-- Add a full synthetic demo project that can be loaded without manually importing a corpus.
+- XLSX worksheet selection and a mobile community workflow are covered; malformed/oversized package limits and additional consensus edge cases remain.
+- Add a full synthetic demo project that can be loaded without manually importing a corpus. **Implemented in the current local tree; awaiting CI.**
 - Add richer educational explanations and references in PT-BR and EN-US; verify all references before calling them vetted.
 - Verify Actions, Pages deployment, and the authorized Drive project mirror. No Drive mirror was changed in this branch.
 
