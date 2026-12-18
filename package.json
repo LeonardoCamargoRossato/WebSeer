@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test:browser": "node tests/browser-smoke.cjs",
     "test": "node tests/pdf-extraction.mjs && node tests/animation-counts.mjs && node tests/video-metadata.mjs && node tests/storage-sizes.mjs && node tests/social-platforms.mjs && node tests/publishing-schedule.mjs && npm run test:taxonomy",
-    "test:taxonomy": "node tests/taxonomy-foundation.mjs && node tests/taxonomy-community.mjs && node tests/taxonomy-reliability.mjs",
+    "test:taxonomy": "node tests/taxonomy-foundation.mjs && node tests/taxonomy-community.mjs && node tests/taxonomy-reliability.mjs && node tests/taxonomy-robustness.mjs",
     "test:taxonomy:community": "node tests/taxonomy-community.mjs",
     "test:taxonomy:browser": "node tests/taxonomy-browser.cjs",
     "test:history": "node tests/history-browser.cjs",
