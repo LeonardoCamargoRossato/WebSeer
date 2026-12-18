@@ -41,3 +41,30 @@ export function seededRandom(seed:number){let state=seed>>>0;return()=>{state=(s
 export function bootstrapGroups<T>(items:T[],group:(item:T)=>string,seed:number):T[]{const groups=new Map<string,T[]>();for(const item of items){const key=group(item);groups.set(key,[...(groups.get(key)??[]),item])}const keys=[...groups.keys()],random=seededRandom(seed),sample:T[]=[];for(let i=0;i<keys.length;i++)sample.push(...(groups.get(keys[Math.floor(random()*keys.length)])??[]));return sample}
 export function permutationPValue(observed:number,values:number[]){if(!values.length)return null;return(values.filter(value=>value>=observed-1e-12).length+1)/(values.length+1)}
 export function percentileInterval(values:number[],level=.95):[number,number]|null{if(!values.length)return null;const sorted=[...values].sort((a,b)=>a-b),alpha=(1-level)/2;return[sorted[Math.floor(alpha*(sorted.length-1))],sorted[Math.ceil((1-alpha)*(sorted.length-1))]]}
+
+export interface EmpiricalSummary {values:number[];mean:number|null;interval:[number,number]|null;valid:number;requested:number;warnings:string[]}
+export interface CategoryStabilityRow {categoryId:string;appearances:number;eligibleRuns:number;stability:number;communityIds:string[]}
+
+export function summarizeEmpirical(values:number[],requested:number):EmpiricalSummary{
+ const finite=values.filter(Number.isFinite),warnings:string[]=[];if(finite.length<requested)warnings.push(`${requested-finite.length} resample(s) were not calculable.`);if(finite.length<100)warnings.push('Fewer than 100 valid resamples; uncertainty estimates are unstable.');return{values:finite,mean:finite.length?finite.reduce((a,b)=>a+b,0)/finite.length:null,interval:percentileInterval(finite),valid:finite.length,requested,warnings};
+}
+
+/** Cluster bootstrap for categorical association. Each respondent is sampled as one cluster. */
+export function bootstrapAssociation<T>(items:T[],group:(item:T)=>string,row:(item:T)=>string|null|undefined,column:(item:T)=>string|null|undefined,iterations:number,seed:number,shouldCancel:()=>boolean=()=>false):EmpiricalSummary{
+ const values:number[]=[];for(let i=0;i<iterations;i++){if(shouldCancel())break;const sampled=bootstrapGroups(items,group,seed+i),value=contingency(sampled.map(item=>({row:row(item),column:column(item)}))).cramersV;if(value!==null)values.push(value)}return summarizeEmpirical(values,iterations);
+}
+
+/** Restricted permutation: category labels are shuffled between respondent clusters, not records. */
+export function permuteAssociation<T>(items:T[],group:(item:T)=>string,row:(item:T)=>string|null|undefined,column:(item:T)=>string|null|undefined,iterations:number,seed:number,shouldCancel:()=>boolean=()=>false){
+ const observed=contingency(items.map(item=>({row:row(item),column:column(item)}))).chiSquare,groups=[...new Set(items.map(group))],labels=groups.map(key=>items.find(item=>group(item)===key)).map(item=>item?column(item):null),random=seededRandom(seed),distribution:number[]=[];
+ for(let iteration=0;iteration<iterations;iteration++){if(shouldCancel())break;const shuffled=[...labels];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]}const map=new Map(groups.map((key,index)=>[key,shuffled[index]])),candidate=contingency(items.map(item=>({row:row(item),column:map.get(group(item))}))).chiSquare;if(candidate!==null)distribution.push(candidate)}
+ return{observed,distribution,pValue:observed===null?null:permutationPValue(observed,distribution),valid:distribution.length,requested:iterations,unit:'respondent-cluster' as const,seed,warnings:distribution.length<iterations?[`${iterations-distribution.length} permutation(s) were cancelled or not calculable.`]:[]};
+}
+
+export function compareConfigurations(left:Record<string,unknown>,right:Record<string,unknown>){return[...new Set([...Object.keys(left),...Object.keys(right)])].sort().filter(key=>JSON.stringify(left[key])!==JSON.stringify(right[key])).map(key=>({parameter:key,left:left[key]??null,right:right[key]??null}))}
+
+export function categoryStability(runs:Array<{categoryMappings?:Array<{communityId:string;categoryId:string}>}>):CategoryStabilityRow[]{
+ const categories=new Set(runs.flatMap(run=>run.categoryMappings?.map(mapping=>mapping.categoryId)??[]));return[...categories].sort().map(categoryId=>{const matching=runs.map(run=>run.categoryMappings?.filter(mapping=>mapping.categoryId===categoryId)??[]),appearances=matching.filter(items=>items.length>0).length;return{categoryId,appearances,eligibleRuns:runs.length,stability:runs.length?appearances/runs.length:0,communityIds:[...new Set(matching.flatMap(items=>items.map(item=>item.communityId)))].sort()}});
+}
+
+export function formulaSafeCsv(headers:string[],rows:unknown[][]){const cell=(value:unknown)=>{let text=value===null||value===undefined?'':typeof value==='object'?JSON.stringify(value):String(value);if(/^[=+\-@]/u.test(text))text=`'${text}`;return/[",\n\r]/u.test(text)?`"${text.replace(/"/gu,'""')}"`:text};return[headers,...rows].map(row=>row.map(cell).join(',')).join('\r\n')}
