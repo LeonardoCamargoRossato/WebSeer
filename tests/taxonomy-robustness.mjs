@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+const vite=await createServer({configFile:new URL('../vite.config.ts',import.meta.url).pathname,server:{middlewareMode:true},appType:'custom'});
+const {benjaminiHochberg,bootstrapGroups,comparePartitions,contingency,permutationPValue,seededRandom}=await vite.ssrLoadModule('/src/features/taxonomy/robustness.ts');
+const identical=comparePartitions({a:'1',b:'1',c:'2',d:'2'},{a:'x',b:'x',c:'y',d:'y'});assert.ok(Math.abs(identical.ari-1)<1e-12);assert.ok(Math.abs(identical.ami-1)<1e-12);assert.ok(Math.abs(identical.vi)<1e-12);
+const restricted=comparePartitions({a:'1',b:'1',c:'2'},{a:'x',b:'y',d:'y'});assert.deepEqual(restricted.commonNodes,['a','b']);assert.ok(restricted.warnings.length);
+assert.equal(comparePartitions({a:'1'},{a:'1'}).ari,null);
+const table=contingency([{row:'A',column:'X'},{row:'A',column:'X'},{row:'B',column:'Y'},{row:'B',column:'Y'},{row:null,column:'Y'}]);assert.equal(table.n,4);assert.equal(table.chiSquare,4);assert.equal(table.cramersV,1);assert.ok(table.warnings.some(value=>value.includes('missing')));assert.ok(table.warnings.some(value=>value.includes('below 5')));
+assert.equal(contingency([{row:'A',column:'X'}]).chiSquare,null);assert.deepEqual(benjaminiHochberg([.01,.04,.03,null]),[.03,.04,.04,null]);assert.equal(permutationPValue(2,[0,1,2,3]),.6);
+const units=[{id:'a',respondent:'r1'},{id:'b',respondent:'r1'},{id:'c',respondent:'r2'}],first=bootstrapGroups(units,item=>item.respondent,42),again=bootstrapGroups(units,item=>item.respondent,42);assert.deepEqual(first,again);for(const id of new Set(first.map(item=>item.respondent))){const count=first.filter(item=>item.respondent===id).length;assert.equal(count%(id==='r1'?2:1),0)}assert.notDeepEqual(Array.from({length:5},()=>seededRandom(1)()),Array.from({length:5},()=>seededRandom(2)()));
+console.log('taxonomy-robustness: OK');await vite.close();
